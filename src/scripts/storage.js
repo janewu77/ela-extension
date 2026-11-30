@@ -375,8 +375,37 @@ function createStorageListener(keys, callback) {
 // 导出函数（用于测试和模块化）
 // ============================================================================
 
+// Migrate only official OpenAI Speech settings; custom providers retain their settings.
+async function migrateTTSConfig() {
+  const config = await chrome.storage.local.get(["tts_endpoint", "tts_model", "tts_voice"]);
+  const endpoint = config.tts_endpoint;
+  const legacyEndpoint =
+    !endpoint || /^https:\/\/api\.openai\.com\/v1\/audio\/speech\/?$/.test(endpoint);
+  const realtimeEndpoint = endpoint === default_tts_endpoint;
+  if (!legacyEndpoint && !realtimeEndpoint) {
+    return;
+  }
+  const legacyModel =
+    !config.tts_model ||
+    /^(tts-1(-hd)?|gpt-4o-mini-tts(-2025-(03-20|12-15))?)$/.test(config.tts_model);
+  const updates = {};
+  if (legacyEndpoint && legacyModel) {
+    updates.tts_endpoint = default_tts_endpoint;
+    updates.tts_model = default_tts_model;
+  } else if (realtimeEndpoint && legacyModel) {
+    updates.tts_model = default_tts_model;
+  }
+  if ((updates.tts_model || realtimeEndpoint) && !arrTTSVoice.includes(config.tts_voice)) {
+    updates.tts_voice = default_tts_voice;
+  }
+  if (Object.keys(updates).length) {
+    await chrome.storage.local.set(updates);
+  }
+}
+
 // 创建统一的导出对象
 const storageUtils = {
+  migrateTTSConfig,
   // 基础操作
   getStorageValue,
   setStorageValue,

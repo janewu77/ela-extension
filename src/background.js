@@ -54,6 +54,8 @@ async function initializeExtension() {
       action_items: default_action_items,
     });
 
+    await storageUtils.migrateTTSConfig();
+
     // 设置侧边栏行为
     await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 

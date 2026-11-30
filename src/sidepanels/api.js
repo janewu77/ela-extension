@@ -1,3 +1,4 @@
+/* global realtimeTTS, AbortController */
 // ============================================================================
 // API 调用模块
 // 功能：处理 TTS 和 Chat API 的请求
@@ -41,6 +42,23 @@ function fetchAudio(msg, onSuccess, onError) {
     return;
   }
 
+  if (current_tts_endpoint.startsWith("wss:")) {
+    return realtimeTTS.synthesize(
+      {
+        endpoint: current_tts_endpoint,
+        model: current_tts_model,
+        voice: current_tts_voice,
+        apiKey: String(current_auth_token).trim(),
+        text: msg,
+      },
+      onSuccess,
+      onError
+    );
+  }
+
+  // Preserve explicitly configured third-party Speech-compatible endpoints.
+  const controller = new AbortController();
+
   // 使用 Headers 对象确保 header 值符合 ISO-8859-1 编码要求
   const headers = new Headers();
   headers.set("Content-Type", "application/json");
@@ -52,6 +70,7 @@ function fetchAudio(msg, onSuccess, onError) {
 
   fetch(current_tts_endpoint, {
     method: "POST",
+    signal: controller.signal,
     headers: headers,
     body: JSON.stringify({
       model: current_tts_model,
@@ -78,15 +97,22 @@ function fetchAudio(msg, onSuccess, onError) {
       return response.arrayBuffer();
     })
     .then((arrayBuffer) => {
+      if (controller.signal.aborted) {
+        return;
+      }
       if (debug) {
         console.log("[API] fetchAudio success, size:", arrayBuffer.byteLength);
       }
       onSuccess(arrayBuffer);
     })
     .catch((error) => {
+      if (controller.signal.aborted) {
+        return;
+      }
       console.error("[API] fetchAudio failed:", error);
       onError(error);
     });
+  return () => controller.abort();
 }
 
 // ============================================================================

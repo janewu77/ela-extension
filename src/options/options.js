@@ -129,7 +129,8 @@ async function initTTSModel() {
     const currentModel = await window.storageUtils.getStorageValue("tts_model");
     const container = document.getElementById("tts_model_container");
 
-    arrTTSModel.forEach((model) => {
+    const models = [...new Set([...arrTTSModel, ...(currentModel ? [currentModel] : [])])];
+    models.forEach((model) => {
       container.appendChild(createRadioOption("tts_model", model, currentModel));
     });
   } catch (error) {
@@ -148,7 +149,8 @@ async function initTTSVoice() {
     const currentVoice = await window.storageUtils.getStorageValue("tts_voice");
     const container = document.getElementById("tts_voice_container");
 
-    arrTTSVoice.forEach((voice) => {
+    const voices = [...new Set([...arrTTSVoice, ...(currentVoice ? [currentVoice] : [])])];
+    voices.forEach((voice) => {
       container.appendChild(createRadioOption("tts_voice", voice, currentVoice));
     });
   } catch (error) {
@@ -475,6 +477,8 @@ async function initializeOptions() {
       return;
     }
 
+    await window.storageUtils.migrateTTSConfig();
+
     // 初始化 TTS 配置
     await initTTSEndpoint(form);
     await initAPIKey(form);
@@ -494,7 +498,7 @@ async function initializeOptions() {
     // 设置帮助信息
     setHelpInfo(
       "TTSEndpoint_help",
-      "https://platform.openai.com/docs/api-reference/audio",
+      "https://developers.openai.com/api/docs/guides/voice-websockets?api=realtime",
       "howtofill",
       "learnmore"
     );
@@ -506,13 +510,13 @@ async function initializeOptions() {
     );
     setHelpInfo(
       "tts_model_container_help",
-      "https://platform.openai.com/docs/guides/text-to-speech",
+      "https://developers.openai.com/api/docs/guides/realtime-conversations",
       "howtochoose",
       "learnmore"
     );
     setHelpInfo(
       "tts_voice_container_help",
-      "https://platform.openai.com/docs/guides/text-to-speech",
+      "https://developers.openai.com/api/docs/guides/realtime-conversations",
       "howtochoose",
       "learnmore"
     );

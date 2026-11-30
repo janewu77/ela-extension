@@ -18,6 +18,7 @@ setupMockConstants();
 global.window = {
   ...global.window,
   storageUtils: {
+    migrateTTSConfig: jest.fn().mockResolvedValue(),
     getStorageValues: jest.fn(),
     setStorageValue: jest.fn(),
     createStorageListener: jest.fn(),

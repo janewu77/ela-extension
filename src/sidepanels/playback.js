@@ -20,6 +20,7 @@ const mapAudioBufferCache = new Map(); // 缓存的音频数据
 const mapSource = new Map(); // 当前的音频源
 const mapMsg = new Map(); // 消息内容
 const mapAudioLoop = new Map(); // 循环播放设置
+const mapPendingAudio = new Map(); // Cancellable synthesis/decode per block
 
 // ============================================================================
 // CSS 类名常量
@@ -264,6 +265,8 @@ function _createContentElement(uuid, content) {
       console.log("[Playback] Content changed, uuid:", uuid);
     }
 
+    btnStopClicked(uuid);
+
     // 更新消息内容
     mapMsg.set(uuid, newValue);
 
@@ -406,7 +409,10 @@ function createPlayerPannel(uuid, container, divSysMsg) {
       divSysMsg.appendChild(getBtnSetting());
     };
 
-    const onTTSReqSuccess = function (data) {
+    const onTTSReqSuccess = function (data, request) {
+      if (mapPendingAudio.get(uuid) !== request) {
+        return;
+      }
       btnPlay.innerHTML = SVGPlay;
 
       try {
@@ -418,15 +424,26 @@ function createPlayerPannel(uuid, container, divSysMsg) {
         audioContext.decodeAudioData(
           data,
           (buffer) => {
+            if (mapPendingAudio.get(uuid) !== request) {
+              return;
+            }
+            mapPendingAudio.delete(uuid);
             mapAudioBufferCache.set(uuid, buffer);
             playAudioBuffer(uuid, onBeforePlay, onPlayEnded);
           },
           (error) => {
+            if (mapPendingAudio.get(uuid) !== request) {
+              return;
+            }
+            mapPendingAudio.delete(uuid);
+            btnStopClicked(uuid);
             console.error("[Playback] Audio decoding failed:", error);
             onErrorAudio("Audio decoding failed");
           }
         );
       } catch (error) {
+        mapPendingAudio.delete(uuid);
+        btnStopClicked(uuid);
         console.error("[Playback] Error creating audio context:", error);
         onErrorAudio("Failed to create audio context");
       }
@@ -456,7 +473,20 @@ function createPlayerPannel(uuid, container, divSysMsg) {
         // 获取音频数据
         const msg = mapMsg.get(uuid);
         if (msg) {
-          fetchAudio(msg, onTTSReqSuccess, onErrorAudio);
+          const request = { cancel: null };
+          mapPendingAudio.set(uuid, request);
+          btnStop.disabled = false;
+          request.cancel = fetchAudio(
+            msg,
+            (data) => onTTSReqSuccess(data, request),
+            (error) => {
+              if (mapPendingAudio.get(uuid) !== request) {
+                return;
+              }
+              mapPendingAudio.delete(uuid);
+              onErrorAudio(error);
+            }
+          );
         } else {
           onErrorAudio("Empty message");
         }
@@ -750,6 +780,12 @@ function btnStopClicked(uuid) {
   }
 
   try {
+    const request = mapPendingAudio.get(uuid);
+    mapPendingAudio.delete(uuid);
+    if (request?.cancel) {
+      request.cancel();
+    }
+
     const audioContext = mapAudioContext.get(uuid);
     const source = mapSource.get(uuid);
 
@@ -761,6 +797,7 @@ function btnStopClicked(uuid) {
     // 停止音频源
     if (source) {
       try {
+        source.onended = null;
         source.stop(0);
         source.disconnect();
       } catch (error) {
@@ -783,6 +820,20 @@ function btnStopClicked(uuid) {
         .catch((error) => {
           console.error("[Playback] Error closing audio context:", error);
         });
+    }
+    const panel = document.getElementById(`PlayerPannel_${uuid}`);
+    if (panel) {
+      const play = panel.querySelector('[id="playAudio"]');
+      if (play) {
+        play.disabled = false;
+        play.innerHTML = SVGPlay;
+      }
+      for (const id of ["pauseAudio", "stopAudio", "downloadAudio"]) {
+        const button = panel.querySelector(`[id="${id}"]`);
+        if (button) {
+          button.disabled = true;
+        }
+      }
     }
   } catch (error) {
     console.error("[Playback] Error in btnStopClicked:", error);
@@ -849,7 +900,9 @@ function playAudioBuffer(uuid, onBefore, onEnded) {
       if (loop) {
         // 循环播放：延迟 200ms 后重新播放
         setTimeout(function () {
-          playAudioBuffer(uuid, onBefore, onEnded);
+          if (mapSource.get(uuid) === source) {
+            playAudioBuffer(uuid, onBefore, onEnded);
+          }
         }, 200);
       } else {
         // 正常结束

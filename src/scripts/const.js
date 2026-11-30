@@ -26,12 +26,12 @@ const default_auth_token = "Your-OpenAI-API-Key"; // API Key 占位符
 // ============================================================================
 
 // TTS 默认配置
-const default_tts_endpoint = "https://api.openai.com/v1/audio/speech";
-const default_tts_model = "gpt-4o-mini-tts"; // tts-1 tts-1-hd
-const default_tts_voice = "marin"; // alloy, ash, coral, echo, fable, onyx, nova, sage, shimmer
+const default_tts_endpoint = "wss://api.openai.com/v1/realtime";
+const default_tts_model = "gpt-realtime-2.1-mini";
+const default_tts_voice = "marin";
 
 // TTS 模型选项列表
-const arrTTSModel = ["tts-1", "tts-1-hd", "gpt-4o-mini-tts"];
+const arrTTSModel = ["gpt-realtime-2.1-mini"];
 
 // TTS 声音选项列表
 const arrTTSVoice = [
@@ -40,9 +40,6 @@ const arrTTSVoice = [
   "ballad",
   "coral",
   "echo",
-  "fable",
-  "onyx",
-  "nova",
   "sage",
   "shimmer",
   "verse",

@@ -20,7 +20,7 @@
 
 ELA (Everyday Language Assistant) is a Chrome Extension-based language assistant that leverages OpenAI's TTS (Text-to-Speech) and LLM (Large Language Model) technologies to provide users with:
 
-- **Text-to-Speech**: Convert selected English text to speech playback
+- **Text-to-Speech**: Convert selected text to speech playback
 - **Translation**: Translate English to Chinese
 - **Word Lookup**: Detailed explanations of English words
 - **Custom Functions**: User-configurable custom AI action buttons
@@ -32,7 +32,7 @@ ELA (Everyday Language Assistant) is a Chrome Extension-based language assistant
 - Real-time text selection and content synchronization
 - Streaming AI response processing
 - Audio playback control (play, pause, stop, loop)
-- Multi-language support (English and Chinese)
+- English and Chinese UI; speech and custom AI actions for multiple languages
 - Configurable AI models and parameters
 
 ---
@@ -42,37 +42,40 @@ ELA (Everyday Language Assistant) is a Chrome Extension-based language assistant
 ### 2.1 Overall Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                      Chrome Browser                          │
-├─────────────────────────────────────────────────────────────┤
-│                                                               │
-│  ┌──────────────┐      ┌──────────────┐      ┌────────────┐ │
-│  │   Web Page   │      │  Content     │      │ Side Panel │ │
-│  │              │◄────►│  Script      │◄────►│            │ │
-│  │  (User View) │      │              │      │  (Main UI)  │ │
-│  └──────────────┘      └──────┬───────┘      └──────┬─────┘ │
-│                               │                      │       │
-│                               └──────────┬───────────┘       │
-│                                          │                   │
-│                                  ┌───────▼────────┐          │
-│                                  │  Background    │          │
-│                                  │  Service Worker│          │
-│                                  └───────┬────────┘          │
-│                                          │                   │
-│                                  ┌───────▼────────┐          │
-│                                  │  Chrome Storage │          │
-│                                  │  (Local Storage)│          │
-│                                  └─────────────────┘          │
-│                                                               │
-└─────────────────────────────────────────────────────────────┘
-                                │
-                                ▼
-                    ┌───────────────────────┐
-                    │   OpenAI API          │
-                    │   - TTS API           │
-                    │   - Chat API          │
-                    └───────────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│                         Chrome Browser                          │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│ ┌──────────────┐      ┌───────────────┐      ┌───────────────┐  │
+│ │ Web Page     │ ───► │ Content       │ ───► │ Side Panel    │  │
+│ │ (User View)  │      │ Script        │      │ (Main UI)     │  │
+│ └──────────────┘      └───────┬───────┘      └───────┬───────┘  │
+│                               │                      │          │
+│                               │      ┌───────────────┤          │
+│                               ▼      ▼               │          │
+│                       ┌──────────────────────┐       │          │
+│                       │ Chrome Storage       │       │          │
+│                       │ (Local Storage)      │       │          │
+│                       └──────────────────────┘       │          │
+│                                  │                   │          │
+│                                  ↕                   │          │
+│                       ┌──────────────────────┐       │          │
+│                       │ Background           │       │          │
+│                       │ Service Worker       │       │          │
+│                       └──────────────────────┘       │          │
+│                                                      │HTTPS/WSS │
+│                                                      │          │
+└──────────────────────────────────────────────────────┼──────────┘
+                                                       │
+                                                       ▼
+                                       ┌──────────────────────────┐
+                                       │ API Services             │
+                                       │ Realtime / Chat API      │
+                                       │ Custom endpoints         │
+                                       └──────────────────────────┘
 ```
+
+The side panel makes API requests directly, without an ELA backend. Background listens to runtime messages but does not forward selected text to the side panel.
 
 ### 2.2 Module Hierarchy
 
@@ -82,7 +85,7 @@ ELA Extension
 ├── Background Service Worker (background.js)
 │   ├── Extension lifecycle management
 │   ├── Storage initialization
-│   └── Message routing
+│   └── Badge and side panel behavior management
 │
 ├── Content Script (content.js)
 │   ├── Text selection monitoring
@@ -108,6 +111,11 @@ ELA Extension
 │   ├── TTS API calls
 │   ├── Chat API calls
 │   └── Streaming response handling
+│
+├── Realtime TTS Module (realtime-tts.js)
+│   ├── Temporary credentials and WebSocket sessions
+│   ├── PCM audio collection and WAV packaging
+│   └── Cancellation, timeouts and cleanup
 │
 ├── Storage Module (storage.js)
 │   ├── Storage operation encapsulation
@@ -145,6 +153,7 @@ ELA Extension
 // Initialize extension configuration
 initializeExtension()
   - Initialize storage default values
+  - Call migrateTTSConfig() for legacy OpenAI speech settings
   - Set side panel behavior
   - Update badge state
 
@@ -214,7 +223,7 @@ setupMessageListeners()
 
 // Configuration management
 initConfig()
-  - Load TTS configuration
+  - Migrate legacy OpenAI speech settings and load TTS configuration
   - Load Chat configuration
   - Load Action Items
 ```
@@ -238,10 +247,14 @@ add_content_block(msg)
   - Initialize resource mappings
 
 // Audio playback
+onTTSReqSuccess(data, request)
+  - Check that the request is still active
+  - Create AudioContext and decode the complete audio
+  - Cache AudioBuffer and start playback
+
 playAudioBuffer(uuid, onBefore, onEnded)
-  - Create AudioContext
-  - Decode audio data
-  - Play audio
+  - Use the existing AudioContext and AudioBuffer
+  - Resume paused playback or create an audio source
   - Handle loop playback
 
 // Audio download
@@ -257,6 +270,7 @@ audioBufferToMp3(audioBuffer)
 
 // Resource management
 btnStopClicked(uuid)
+  - Cancel pending synthesis and ignore stale decode callbacks
   - Stop audio playback
   - Clean up AudioContext
   - Clear cache
@@ -268,6 +282,7 @@ btnStopClicked(uuid)
 - `mapSource`: Current playing audio source
 - `mapMsg`: Text content
 - `mapAudioLoop`: Loop playback settings
+- `mapPendingAudio`: Pending synthesis/decode request and cancellation function per content block
 
 ### 3.5 Chat Action Module
 
@@ -307,9 +322,10 @@ fetchChat(msg, prompt, onSuccess, onError)
 ```javascript
 // TTS API
 fetchAudio(msg, onSuccess, onError)
-  - POST request to TTS endpoint
-  - Return ArrayBuffer
-  - Error handling
+  - Delegate wss: endpoints to realtimeTTS.synthesize()
+  - Use Speech-compatible HTTP POST for other endpoints
+  - Deliver the audio ArrayBuffer through the success callback
+  - Return a cancellation function once started; report failures through onError
 
 // Chat API
 fetchChat(msg, prompt, onSuccess, onError, stream)
@@ -346,6 +362,12 @@ clearStorage()
 // Initialization
 initStorageValue(key, defaultValue)
 initStorageValues(config)
+
+// Migration (called during Background, Side Panel and Options initialization)
+migrateTTSConfig()
+  - Migrate matching legacy OpenAI Speech endpoints and models to Realtime defaults
+  - Replace unsupported voices with marin
+  - Preserve custom service settings
 
 // Listeners
 createStorageListener(keys, callback)
@@ -410,11 +432,11 @@ const debug = process.env.NODE_ENV !== "production"
 // Default values
 const defaultOnoff = false
 const default_auth_token = "Your-OpenAI-API-Key"
-const default_tts_endpoint = "https://api.openai.com/v1/audio/speech"
-const default_tts_model = "gpt-4o-mini-tts"
+const default_tts_endpoint = "wss://api.openai.com/v1/realtime"
+const default_tts_model = "gpt-realtime-2.1-mini"
 const default_tts_voice = "marin"
 const default_chat_endpoint = "https://api.openai.com/v1/chat/completions"
-const default_chat_model = "gpt-4.1-mini"
+const default_chat_model = "gpt-5.4-mini"
 
 // Option lists
 const arrTTSModel = [...]
@@ -422,6 +444,35 @@ const arrTTSVoice = [...]
 const arrChatModel = [...]
 const default_action_items = [...]
 ```
+
+### 3.10 Realtime TTS Module
+
+**File**: `src/sidepanels/realtime-tts.js`
+
+**Responsibilities**:
+- Request temporary credentials and manage isolated WebSocket sessions
+- Collect PCM audio and package it as WAV
+- Handle cancellation, timeouts, errors and cleanup
+
+**Key Functions**:
+```javascript
+// Speech generation
+synthesize({ endpoint, model, voice, apiKey, text }, onSuccess, onError)
+  - Request a temporary credential from the HTTPS /client_secrets endpoint using the API key
+  - Validate the credential and expiry, then establish a WebSocket
+  - Configure the session and confirm model, voice and audio format
+  - Submit text and collect audio chunks by response ID
+  - Deliver WAV ArrayBuffer through onSuccess after the response completes
+  - Return a cancellation function; clean up request, connection, timer and chunks on completion
+
+// Audio packaging
+pcmToWav(chunks)
+  - Validate and merge PCM chunks
+  - Add a mono, 16-bit, 24 kHz WAV header
+  - Return ArrayBuffer
+```
+
+Each generation uses an isolated session with text input and no microphone. Connection setup has a 30-second timeout; after requesting generation, each audio chunk resets a 60-second waiting timer.
 
 ---
 
@@ -442,10 +493,7 @@ Check onoff state
 Get selected text
     │
     ▼
-Send message to Background
-    │
-    ▼
-Background routes to Side Panel
+Send message using chrome.runtime.sendMessage()
     │
     ▼
 Side Panel receives message
@@ -466,20 +514,32 @@ Display in side panel
 User clicks play button
     │
     ▼
-Playback Module checks cache
+Playback Module checks this block's cache
     │
     ├─ Has cache ──► Play directly
     │
     └─ No cache ──► Call fetchAudio()
             │
             ▼
-        API Module sends request
+        api.js calls realtimeTTS.synthesize()
             │
             ▼
-        OpenAI TTS API
+        Request temporary credential over HTTPS
             │
             ▼
-        Returns ArrayBuffer
+        Establish and configure Realtime WebSocket
+            │
+            ▼
+        Submit text and receive PCM audio chunks
+            │
+            ▼
+        Confirm complete response and package WAV
+            │
+            ▼
+        Deliver WAV ArrayBuffer
+            │
+            ▼
+        Create AudioContext
             │
             ▼
         Decode audio data
@@ -488,17 +548,18 @@ Playback Module checks cache
         Cache to mapAudioBufferCache
             │
             ▼
-        Create AudioContext
+        Enable playback controls and download
             │
             ▼
         Play audio
             │
             ▼
         Handle loop playback
-            │
-            ▼
-        Enable download button
 ```
+
+This is the default Realtime flow. Custom Speech-compatible HTTP endpoints still return an audio ArrayBuffer through POST, then use the same decoding and playback flow.
+
+Playback starts after complete audio generation. Generation can be cancelled; stopping, deleting a block or editing its text invalidates the previous request.
 
 ### 4.3 Audio Download Flow
 
@@ -528,7 +589,7 @@ Check if audio cache exists
         Clean up URL object
 ```
 
-### 4.3 Chat Function Flow
+### 4.4 Chat Function Flow
 
 ```
 User clicks custom button
@@ -555,7 +616,7 @@ Update textarea content in real-time
 Display complete, enable copy/clear buttons
 ```
 
-### 4.4 Configuration Update Flow
+### 4.5 Configuration Update Flow
 
 ```
 User modifies configuration in Options Page
@@ -588,6 +649,7 @@ Update UI display
 - **Chrome Side Panel API**: Side panel interface
 - **Web Audio API**: Audio playback
 - **Fetch API**: HTTP requests
+- **WebSocket API**: Realtime sessions and audio events
 - **Streams API**: Streaming data processing
 
 ### 5.2 Build Tools
@@ -601,7 +663,7 @@ Update UI display
 ### 5.3 External Dependencies
 
 - **OpenAI API**: 
-  - TTS API (Text-to-Speech)
+  - Realtime API (speech generation)
   - Chat API (GPT models)
 - **Marked**: Markdown parsing (optional)
 - **lamejs**: MP3 audio encoding library (for audio download functionality)
@@ -632,6 +694,7 @@ ela-extension/
 │   │   ├── sidepanel.js    # Main logic
 │   │   ├── playback.js     # Playback module
 │   │   ├── api.js          # API calls
+│   │   ├── realtime-tts.js # Realtime speech generation
 │   │   └── chataction.js   # Chat actions
 │   ├── options/            # Options page
 │   ├── css/                # Stylesheets
@@ -669,7 +732,7 @@ npm run pack
 
 ### 6.3 Build Scripts
 
-- `sync-version.sh`: Sync version number to manifest.json
+- `sync-version.sh`: Sync version number from `src/manifest.json` to `package.json`
 - `copy-assets.sh`: Copy static assets to dist
 - `zip.sh`: Package extension as ZIP file
 
@@ -687,15 +750,16 @@ npm run pack
 
 ### 7.1 Data Security
 
-- **API Key Storage**: Stored in Chrome Storage Local, only transmitted to OpenAI
+- **API Key Storage**: Stored in Chrome Storage Local and sent to the configured API service, OpenAI by default, without an ELA backend.
+- **Realtime Authentication**: The stored key obtains a temporary credential for the WebSocket. Temporary credentials are not persisted. Chat and custom Speech HTTP requests use the stored key.
 - **Sensitive Information**: API Key masked in logs
-- **Input Validation**: All user inputs are validated
+- **Input Validation**: Speech requests check for non-empty text and required settings; Realtime validates the endpoint protocol, temporary credential and audio format.
 
 ### 7.2 XSS Protection
 
 - **Text Content**: Use `textContent` instead of `innerHTML`
 - **SVG Icons**: Only use predefined constant SVGs
-- **User Input**: All user inputs are escaped
+- **User Input**: User text and error messages are assigned as text rather than executed as HTML.
 
 ### 7.3 Permission Management
 
@@ -708,7 +772,8 @@ npm run pack
 
 - Principle of least privilege
 - Only request necessary permissions
-- No `*` wildcards
+- No `host_permissions` are currently declared.
+- Content scripts use `content_scripts.matches: ["<all_urls>"]` and `all_frames: true` to monitor selections in matching pages and frames where the browser permits injection. This is separate from API request host permissions.
 
 ### 7.4 Error Handling
 
@@ -746,7 +811,8 @@ npm run pack
 ### 9.1 Audio Caching
 
 - Audio data cached to `mapAudioBufferCache`
-- Avoid duplicate requests for same text
+- Cache by content block UUID for resume, replay and download; identical text in separate blocks does not share a cache.
+- Stopping playback, editing text or deleting a block clears its cache.
 
 ### 9.2 Streaming Responses
 
@@ -756,6 +822,8 @@ npm run pack
 ### 9.3 Resource Management
 
 - Timely cleanup of AudioContext
+- Cancel pending speech requests and ignore stale callbacks
+- Close WebSocket and clear timers and audio chunks when Realtime requests end
 - Clean up related resources when deleting content blocks
 
 ---
@@ -784,8 +852,7 @@ npm run pack
 ### A. Related Documentation
 
 - [Developer Guide](./DEVELOPMENT.md)
-- [Changelog](./CHANGELOG.md)
-- [Optimization Recommendations](./OPTIMIZATION_SUMMARY.md)
+- [Changelog](../CHANGELOG.md)
 
 ### B. External Resources
 
@@ -796,5 +863,5 @@ npm run pack
 ---
 
 **Document Version**: 1.0  
-**Last Updated**: 2026  
+**Last Updated**: 2026-11-30  
 **Maintainer**: ELA Extension Team

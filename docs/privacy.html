@@ -55,7 +55,7 @@
 <body>
 
 <h1>Privacy Policy — ELA</h1>
-<p class="meta">Last updated: April 24, 2026 &nbsp;·&nbsp; <a href="privacy-zh.html">中文版</a></p>
+<p class="meta">Last updated: Nov. 30, 2026 &nbsp;·&nbsp; <a href="privacy-zh.html">中文版</a></p>
 
 <p>ELA ("the Extension") is a Chrome extension that helps you read and comprehend foreign-language content by providing text-to-speech playback, AI-powered translation, and word lookup — all from a side panel. This policy explains what data the extension accesses, how it is used, and when (if ever) it leaves your device.</p>
 
@@ -70,7 +70,7 @@
     <tr><th>Category</th><th>Examples</th></tr>
   </thead>
   <tbody>
-    <tr><td>AI provider settings</td><td>Your OpenAI API key, selected TTS voice model</td></tr>
+    <tr><td>AI provider settings</td><td>Your API key, selected TTS voice model</td></tr>
     <tr><td>Custom button configuration</td><td>Names and prompt text for any AI buttons you define in Settings</td></tr>
   </tbody>
 </table>
@@ -83,7 +83,7 @@
 
 <p>The data stored locally is used solely to:</p>
 <ul>
-  <li>Authenticate requests to the OpenAI API on your behalf (API key)</li>
+  <li>Authenticate requests to your configured API service, OpenAI by default, on your behalf (API key)</li>
   <li>Determine which voice model to use when generating speech (voice model preference)</li>
   <li>Display and execute the AI actions you have configured (custom button prompts)</li>
 </ul>
@@ -92,11 +92,11 @@
 
 <h2>3. Data Sent to Third-Party Services</h2>
 
-<p>ELA's core features — text-to-speech, translation, and word lookup — are powered by the <strong>OpenAI API</strong>. When you use these features, the following data is sent <strong>directly from your browser to OpenAI</strong>:</p>
+<p>ELA's core features — text-to-speech, translation, and word lookup — use the <strong>OpenAI API by default</strong>. When you use these features, the following data is sent <strong>directly from your browser to your configured API service</strong>:</p>
 
 <table>
   <thead>
-    <tr><th>Feature</th><th>Data transmitted to OpenAI</th></tr>
+    <tr><th>Feature</th><th>Data transmitted to your configured API service</th></tr>
   </thead>
   <tbody>
     <tr><td>Text-to-Speech (Play)</td><td>The text you selected on the webpage</td></tr>
@@ -104,12 +104,12 @@
   </tbody>
 </table>
 
-<p>This data is transmitted <strong>directly from your browser to OpenAI</strong> — it is not routed through any ELA server. Your API key is used only to authorize these requests; the extension developer cannot access it.</p>
+<p>This data is transmitted <strong>directly from your browser to your configured API service</strong> — it is not routed through any ELA server. If you configure a custom service URL, that service receives your text and the API key used to authorize requests.</p>
 
-<p>Please review OpenAI's privacy policy for details on how they handle data:
+<p>For custom API services, review the provider's privacy policy. When using OpenAI, please review its privacy policy for details on how it handles data:
 <a href="https://openai.com/policies/privacy-policy" target="_blank">https://openai.com/policies/privacy-policy</a></p>
 
-<p><strong>If you do not interact with the extension, no data is sent anywhere.</strong> ELA does not run in the background or monitor your browsing.</p>
+<p><strong>API requests are sent when you start speech generation or an AI action.</strong> ELA uses a background service worker to initialize settings and manage extension behavior; it does not collect your browsing history.</p>
 
 <hr>
 
@@ -134,7 +134,7 @@
   <tbody>
     <tr><td><code>storage</code></td><td>Save your API key, voice model preference, and custom button prompts locally on your device</td></tr>
     <tr><td><code>sidePanel</code></td><td>Display the ELA side panel where selected text, playback controls, and AI results are shown</td></tr>
-    <tr><td>Content script on <code>&lt;all_urls&gt;</code></td><td>Detect text you select on any webpage and pass it to the side panel. This is required because foreign-language content appears on countless different websites. The script only activates when you have the side panel open and the toggle enabled — it does not read page content otherwise.</td></tr>
+    <tr><td>Content script on <code>&lt;all_urls&gt;</code></td><td>Detect text you select on webpages and pass it to the extension. Broad page matching is needed because foreign-language content appears on countless different websites. When the toggle is enabled, the script processes your text selections even if the side panel is closed; when disabled, it does not read selected text.</td></tr>
   </tbody>
 </table>
 
@@ -144,7 +144,7 @@
 
 <p>ELA does <strong>not</strong>:</p>
 <ul>
-  <li>Sell, rent, or share your data with any third party</li>
+  <li>Sell or rent your data, or share it with third parties except to fulfil API requests you initiate</li>
   <li>Transmit your data to any server operated by ELA or its developer</li>
   <li>Use your data for advertising or analytics</li>
   <li>Access or store the content of webpages you visit beyond the text you explicitly select</li>

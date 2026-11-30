@@ -20,10 +20,11 @@
 
 ## 环境要求
 
-- **Node.js**: >= 18.17.1（推荐使用最新 LTS 版本）
+- **Node.js**: `^18.18.0 || ^20.9.0 || >=21.1.0`（与当前 ESLint 9 的要求一致，推荐使用最新 LTS 版本）
 - **npm**: >= 9.6.7
 - **Chrome**: 最新版本（用于测试扩展）
-- **操作系统**: macOS / Linux / Windows
+- **操作系统**: macOS / Linux / Windows（Windows 下使用 WSL 运行以下命令）
+- **Shell 工具**: Bash、`jq`（版本同步）、`zip`（打包），需通过系统包管理器安装
 
 ---
 
@@ -147,7 +148,7 @@ npm run watch
 
 #### 2. 修改代码
 
-在 `src/` 目录下修改代码，Parcel 会自动重新构建。
+Parcel 会自动重新构建其入口及依赖图中的文件。侧边栏、设置页和其他通过复制脚本处理的资源，以及 `manifest.json`，修改后需运行 `NODE_ENV=development npm run copy:assets`，再重新加载扩展。修改样式或 Tailwind 配置后，先运行 `NODE_ENV=development npm run build:css`，再复制资源。
 
 #### 3. 测试扩展
 
@@ -225,6 +226,8 @@ npm run format:check
 
 项目使用 Jest 作为测试框架，测试文件位于 `src/__tests__/` 目录。
 
+Realtime 测试使用模拟的网络和音频事件；现有真实 API 集成测试默认通过 `describe.skip` 跳过。单元测试通过不能替代在 Chrome 中使用真实 API Key 验证语音生成、播放和 MP3 下载。
+
 ### 运行测试
 
 ```bash
@@ -272,10 +275,10 @@ describe("功能模块名称", () => {
 
 ```bash
 # 构建 CSS（开发模式）
-npm run build:css
+NODE_ENV=development npm run build:css
 
 # 复制静态资源
-npm run copy:assets
+NODE_ENV=development npm run copy:assets
 ```
 
 ### 生产构建
@@ -289,7 +292,7 @@ npm run pack
 1. 清理旧文件（`npm run clean`）
 2. 同步版本号
 3. 构建 CSS（生产模式）
-4. 构建 JavaScript 和 HTML（Parcel）
+4. 构建 Parcel 入口文件（生产模式，禁用缓存）
 5. 复制静态资源
 6. 生成 zip 文件
 
@@ -306,7 +309,7 @@ npm run build
 npm run zip
 ```
 
-打包完成后，zip 文件会生成在 `archive/` 目录下，文件名格式：`ela_<version>.zip`
+打包完成后，zip 文件会生成在 `archive/` 目录下，文件名格式：`ela_<version>_<timestamp>.zip`
 
 ---
 
@@ -324,15 +327,19 @@ npm run zip
 - [ ] **版本管理**
   - [ ] 版本号已更新（`src/manifest.json`）
   - [ ] 版本号已同步到 `package.json`（运行 `npm run sync:version`）
+  - [ ] `package-lock.json` 顶层和 `packages[""].version` 的版本号一致（同步脚本不会更新锁文件）
 
 - [ ] **构建和测试**
   - [ ] 构建成功（`npm run build`）
   - [ ] 打包成功（`npm run zip`）
   - [ ] 在 Chrome 中测试扩展功能正常
   - [ ] 测试所有主要功能（TTS、Chat、翻译等）
+  - [ ] 在 Chrome 中用真实 API Key 验证 Realtime 临时凭据获取、语音生成、播放和 MP3 下载
+  - [ ] 验证生成期间停止，以及编辑文本或删除内容块后旧请求不会继续播放
+  - [ ] 验证旧 OpenAI 语音配置迁移、声音替换，以及自定义服务配置保留
 
 - [ ] **文档更新**
-  - [ ] 更新 `doc/CHANGELOG.md` 和 `doc/CHANGELOG.zh.md` 记录变更
+  - [ ] 更新 `CHANGELOG.md` 和 `CHANGELOG.zh.md` 记录变更
   - [ ] 如有重大变更，更新 `doc/RELEASE_NOTES_*.md`
 
 ### 快速发布命令
@@ -390,8 +397,8 @@ npm run pack
 
 4. **测试打包文件**
 
-   - 解压 `archive/ela_<version>.zip`
-   - 在 Chrome 中加载解压后的扩展
+   - 解压 `archive/ela_<version>_<timestamp>.zip`
+   - 在 Chrome 中加载解压后的 `dist/` 目录（包含 `manifest.json`）
    - 测试所有功能
 
 5. **提交代码**
@@ -406,7 +413,7 @@ npm run pack
 
 6. **更新文档**
 
-   更新 `doc/CHANGELOG.md` 和 `doc/CHANGELOG.zh.md`：
+   更新 `CHANGELOG.md` 和 `CHANGELOG.zh.md`：
 
    ```markdown
    #### 0.4.6
@@ -424,7 +431,7 @@ npm run pack
 
 **A:** 检查以下几点：
 1. 确保已安装所有依赖：`npm install`
-2. 检查 Node.js 版本：`node --version`（需要 >= 18.17.1）
+2. 检查 Node.js 版本：`node --version`（需满足上方环境要求中的版本范围）
 3. 检查 Shell 脚本权限：`chmod +x sh/*.sh`
 
 ### Q: 扩展加载后没有反应？
@@ -443,7 +450,7 @@ npm run pack
 **A:** 
 1. **Background Script**: `chrome://extensions/` → 点击"service worker"链接
 2. **Content Script**: 在网页中打开开发者工具（F12）
-3. **Side Panel**: 右键点击扩展图标 → "检查弹出内容"
+3. **Side Panel**: 打开侧边栏，在侧边栏页面内右键 → "检查"
 
 ### Q: 测试失败怎么办？
 
@@ -465,6 +472,7 @@ npm run pack
 1. 确保 `src/manifest.json` 中的版本号是正确的
 2. 运行：`npm run sync:version`
 3. 检查 `package.json` 中的版本号是否已更新
+4. 核对 `package-lock.json` 顶层和 `packages[""].version`；同步脚本不会更新锁文件
 
 ---
 
@@ -528,8 +536,7 @@ ela-extension/
 - 设定可导入/导出
 - 支持其他 TTS、LLM 提供商
 - 将内容导出至 Notion
-- 下载声音文件
 
 ---
 
-**最后更新**: 2026-01-20
+**最后更新**: 2026-11-30

@@ -47,7 +47,6 @@ function handleStorageChanges(changes, _allChanges) {
   // 为了兼容，我们使用第一个参数
   if (debug) {
     console.log("[Sidepanel] Storage changed:", Object.keys(changes));
-    console.log("[Sidepanel] Changes details:", changes);
   }
 
   if (changes["onoff"]) {
@@ -277,6 +276,7 @@ function applyConfigData(data) {
 async function initConfig() {
   try {
     const storageUtils = window.storageUtils;
+    await storageUtils.migrateTTSConfig();
     const keys = [
       "tts_endpoint",
       "tts_model",

@@ -7,7 +7,7 @@
 
 [English Version](./readme.md) 
 
-一款 Chrome 插件，在网页上选中任意文字，即可朗读、翻译、AI 解析 —— 基于 OpenAI TTS 与 GPT-5.4。
+一款 Chrome 插件，在网页上选中任意文字，即可朗读、翻译、AI 解析 —— 基于 OpenAI 语音与语言模型。
 
 ## 📑 目录
 
@@ -35,8 +35,8 @@ ELA 让任意网页变成你的语言学习空间。选中文字，ELA 就能在
 1. **🔊 朗读功能**：
 
    - 利用 TTS（文字转语音）技术。
-   - 当用户浏览网页时，能朗读选定的英文内容。
-   - 增强听力练习，提升英语理解能力。
+   - 当用户浏览网页时，能朗读选中的文字。
+   - 辅助听力练习，提升外语理解能力。
 
 2. **🌐 翻译查词**：
 
@@ -48,7 +48,7 @@ ELA 让任意网页变成你的语言学习空间。选中文字，ELA 就能在
    - 通过定义 prompt 来调整功能，实现个性化配置，适用于任何语言学习场景。
 
 4. **🌍 多语言支持**：
-   - 不限于英语。使用 ELA 收听和学习任何语言的内容——德语、法语、日语等均可。
+   - 使用 ELA 收听和学习多种语言的内容，包括英语、德语、法语和日语等。
    - 自定义按钮可配置为任意语言对或学习任务。
 
 ## 📥 如何安装
@@ -61,7 +61,7 @@ ELA 让任意网页变成你的语言学习空间。选中文字，ELA 就能在
 
 step1: 从 [GitHub Releases](https://github.com/janewu77/ela-extension/releases) 下载最新 zip 并解压
 
-step2: 根据安装指令进行安装  
+step2: 根据以下指令安装。点击“加载已解压的扩展程序”时，选择解压后的 `dist` 文件夹，即包含 `manifest.json` 的目录。  
 https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world?hl=zh-cn#load-unpacked
 
 ## ⚙️ 配置
@@ -91,7 +91,7 @@ https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world?hl
 
 - ▶️ 播放：播放/继续播放/重新播放
 - ⏸️ 暂停
-- ⏹️ 停止：停止播放。停止后，再次点击播放，将会重新生成声音并播放。
+- ⏹️ 停止：停止语音生成或播放。再次点击播放，将会重新生成语音并播放。
 - 💾 下载：将生成的音频下载为 MP3 格式文件。只有在音频生成成功后，下载按钮才会启用。
 
 - 🌐 英翻中：预置的默认按钮，开箱即用，翻译成中文。可在设置中修改或替换。
@@ -114,18 +114,18 @@ https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world?hl
   https://platform.openai.com/api-keys
 
 - **🔒 我的 OpenAI-API-Key 安全吗？**  
-  安全。您的 API Key 仅保存在本地 Chrome Storage 中，只有在您触发请求时才会传递给 OpenAI，不会发送到 ELA 的任何服务器，开发者也无法访问。您可以随时在”选项”中删除您的 API Key。  
+  您的 API Key 保存在本地 Chrome Storage 中。触发请求时，Key 会直接发送至您配置的 API 服务，默认使用 OpenAI，不经过 ELA 后端。如果配置了自定义服务地址，该服务会收到 Key。若需移除已保存的 Key，可在设置中使用重置功能；此操作也会重置 API 配置和自定义按钮。清空 Key 输入框后保存不会删除原有 Key。  
   ELA 完全开源，您可以随时在 [GitHub](https://github.com/janewu77/ela-extension) 上查看代码自行验证。
 
 - **🌍 哪些地区可以使用？**  
-  如果您所在的地区，openAI 并不提供服务，则同样的，你也无法在这里使用。
+  使用默认 OpenAI 服务时，可用性取决于 OpenAI 是否支持您所在的地区。如果配置了自定义 API 服务，则取决于该服务提供方。
 
 - **✏️ 提示词怎么写？**
-  https://platform.openai.com/docs/guides/prompt-engineering/strategy-write-clear-instructions
+  https://developers.openai.com/api/docs/guides/prompt-engineering
 
 ## 📚 其他有用的资源
 
-- [OpenAI 提示词工程指南](https://platform.openai.com/docs/guides/prompt-engineering/strategy-write-clear-instructions): 针对 openAI 模型的提示词写作指南.
+- [OpenAI 提示词工程指南](https://developers.openai.com/api/docs/guides/prompt-engineering): 针对 openAI 模型的提示词写作指南.
   - [OpenAI 试用入口](https://platform.openai.com/playground): 通过聊天界面调试 prompt.
 
 ## 📝 更新日志

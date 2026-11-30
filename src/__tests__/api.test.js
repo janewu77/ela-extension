@@ -79,6 +79,10 @@ describe("API.js 测试", () => {
   // ========================================================================
 
   describe("fetchAudio", () => {
+    beforeEach(() => {
+      global.current_tts_endpoint = "https://custom.example/v1/audio/speech";
+      global.current_tts_model = "tts-1";
+    });
     it("应该成功获取音频数据", async () => {
       const mockArrayBuffer = new ArrayBuffer(8);
       const mockResponse = {

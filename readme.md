@@ -7,7 +7,7 @@
 
 [中文说明](./readme_zh.md) 
 
-A Chrome extension that reads, translates, and explains content on any webpage — powered by OpenAI TTS and GPT-5.4.
+A Chrome extension that reads, translates, and explains content on any webpage — powered by OpenAI speech and language models.
 
 ## 📑 Table of Contents
 
@@ -35,8 +35,8 @@ Built for language learners, professionals reading in a foreign language, and an
 1. **🔊 Reading aloud**:
 
    - Utilizes TTS (Text to Speech) technology.
-   - Can read selected English content when users browse the web.
-   - Enhances listening practice and improves English comprehension.
+   - Reads selected text aloud while users browse the web.
+   - Supports listening practice and improves foreign-language comprehension.
 
 2. **🌐 Translation and word lookup**:
 
@@ -48,7 +48,7 @@ Built for language learners, professionals reading in a foreign language, and an
    - Define your own prompt-based buttons — tailor ELA to any language, subject, or workflow.
 
 4. **🌍 Multi-language support**:
-   - Not limited to English. Use ELA to listen to and study content in any language — German, French, Japanese, and more.
+   - Use ELA to listen to and study content in multiple languages, including English, German, French, and Japanese.
    - Custom buttons can be configured for any language pair or learning task.
 
 ## 📥 How to install
@@ -61,7 +61,7 @@ Built for language learners, professionals reading in a foreign language, and an
 
 step1: download the latest zip from [GitHub Releases](https://github.com/janewu77/ela-extension/releases) & unzip
 
-step2: following the provided installation instructions
+step2: follow the installation instructions below. When clicking "Load unpacked", select the extracted `dist` folder containing `manifest.json`.
 https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world?hl=en#load-unpacked
 
 ## ⚙️ Configuration
@@ -91,7 +91,7 @@ https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world?hl
 
 - ▶️ Play: Play/Continue playing/Replay
 - ⏸️ Pause: Pause
-- ⏹️ Stop: Stop playback. After stopped, clicking play again will regenerate the sound and play it.
+- ⏹️ Stop: Stop audio generation or playback. Clicking Play again will regenerate the audio and play it.
 - 💾 Download: Download the generated audio as an MP3 file. The download button is only enabled after the audio has been successfully generated.
 
 - 🌐 Translate: Pre-configured default button — translates to Chinese out of the box. Can be modified or replaced in Settings.
@@ -114,17 +114,17 @@ https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world?hl
   https://platform.openai.com/api-keys
 
 - **🔒 Is my OpenAI-API-Key safe？**  
-  Yes. Your API key is stored locally in Chrome Storage and is only transmitted to OpenAI when you trigger a request. It is never sent to any server operated by ELA, and the extension developer has no access to it. You can delete your API key at any time from the "Options" menu.  
+  Your API key is stored locally in Chrome Storage. When you trigger a request, it is sent directly to your configured API service, which is OpenAI by default, without passing through an ELA backend. If you configure a custom service URL, that service receives the key. To remove your saved key, use "Reset" in Settings; this also resets your API settings and custom buttons. Saving an empty key field does not remove the existing key.  
   ELA is fully open source — you can verify this yourself on [GitHub](https://github.com/janewu77/ela-extension).
 
 - **🌍 In which regions is this available?**  
-  If OpenAI does not offer services in your area, you will also be unable to use this extension there.
+  When using the default OpenAI service, availability depends on whether OpenAI supports your region. If you configure a custom API service, availability depends on that provider.
 
 - **✏️ How to write prompts?**  
-  https://platform.openai.com/docs/guides/prompt-engineering/strategy-write-clear-instructions
+  https://developers.openai.com/api/docs/guides/prompt-engineering
 
 ## 📚 Additional resources
-- [OpenAI prompt engineering guidelines](https://platform.openai.com/docs/guides/prompt-engineering/strategy-write-clear-instructions): for prompting OpenAI models like GPT-4.
+- [OpenAI prompt engineering guidelines](https://developers.openai.com/api/docs/guides/prompt-engineering): for writing prompts for OpenAI models.
   - [OpenAI playground](https://platform.openai.com/playground): for testing OpenAI prompts in a chat interface.
 
 

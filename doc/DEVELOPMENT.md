@@ -20,10 +20,11 @@ This document is for developers of ELA Chrome Extension, containing complete gui
 
 ## Requirements
 
-- **Node.js**: >= 18.17.1 (recommended: latest LTS version)
+- **Node.js**: `^18.18.0 || ^20.9.0 || >=21.1.0` (matches the current ESLint 9 requirements; recommended: latest LTS version)
 - **npm**: >= 9.6.7
 - **Chrome**: Latest version (for testing the extension)
-- **Operating System**: macOS / Linux / Windows
+- **Operating System**: macOS / Linux / Windows (run the commands below in WSL on Windows)
+- **Shell tools**: Bash, `jq` (version synchronization), and `zip` (packaging), installed through your system package manager
 
 ---
 
@@ -147,7 +148,7 @@ This command will:
 
 #### 2. Modify Code
 
-Modify code in the `src/` directory, and Parcel will automatically rebuild.
+Parcel automatically rebuilds files in its entry points and dependency graph. After changing the side panel, options page, other copied resources, or `manifest.json`, run `NODE_ENV=development npm run copy:assets`, then reload the extension. After changing styles or Tailwind configuration, run `NODE_ENV=development npm run build:css` before copying assets.
 
 #### 3. Test Extension
 
@@ -225,6 +226,8 @@ For more configuration details, see: [ESLint & Prettier Configuration](./eslint-
 
 The project uses Jest as the testing framework. Test files are located in the `src/__tests__/` directory.
 
+Realtime tests use mocked network and audio events; existing real API integration tests are skipped by default with `describe.skip`. Passing unit tests does not replace verifying speech generation, playback, and MP3 download in Chrome with a real API key.
+
 ### Run Tests
 
 ```bash
@@ -272,10 +275,10 @@ For more testing documentation, see: `src/__tests__/README.md`
 
 ```bash
 # Build CSS (development mode)
-npm run build:css
+NODE_ENV=development npm run build:css
 
 # Copy static assets
-npm run copy:assets
+NODE_ENV=development npm run copy:assets
 ```
 
 ### Production Build
@@ -289,7 +292,7 @@ This command will:
 1. Clean old files (`npm run clean`)
 2. Sync version number
 3. Build CSS (production mode)
-4. Build JavaScript and HTML (Parcel)
+4. Bundle Parcel entry points (production mode, cache disabled)
 5. Copy static assets
 6. Generate zip file
 
@@ -306,7 +309,7 @@ npm run build
 npm run zip
 ```
 
-After packaging, the zip file will be generated in the `archive/` directory with the format: `ela_<version>.zip`
+After packaging, the zip file will be generated in the `archive/` directory with the format: `ela_<version>_<timestamp>.zip`
 
 ---
 
@@ -324,15 +327,19 @@ Before releasing a new version, ensure the following checks are completed:
 - [ ] **Version Management**
   - [ ] Version number updated (`src/manifest.json`)
   - [ ] Version number synced to `package.json` (run `npm run sync:version`)
+  - [ ] Root version and `packages[""].version` in `package-lock.json` match (the sync script does not update the lockfile)
 
 - [ ] **Build and Test**
   - [ ] Build successful (`npm run build`)
   - [ ] Package successful (`npm run zip`)
   - [ ] Extension tested in Chrome and functions correctly
   - [ ] All main features tested (TTS, Chat, Translation, etc.)
+  - [ ] Verify Realtime credential retrieval, speech generation, playback, and MP3 download in Chrome with a real API key
+  - [ ] Verify cancellation during generation and that editing text or deleting a block prevents old requests from starting playback
+  - [ ] Verify migration of legacy OpenAI speech settings, voice replacement, and preservation of custom service settings
 
 - [ ] **Documentation Updates**
-  - [ ] Update `doc/CHANGELOG.md` with changes
+  - [ ] Update `CHANGELOG.md` and `CHANGELOG.zh.md` with changes
   - [ ] If major changes, update `doc/RELEASE_NOTES_*.md`
 
 ### Quick Release Command
@@ -390,8 +397,8 @@ npm run pack
 
 4. **Test Package**
 
-   - Extract `archive/ela_<version>.zip`
-   - Load the extracted extension in Chrome
+   - Extract `archive/ela_<version>_<timestamp>.zip`
+   - Load the extracted `dist/` directory (containing `manifest.json`) in Chrome
    - Test all features
 
 5. **Commit Code**
@@ -406,7 +413,7 @@ npm run pack
 
 6. **Update Documentation**
 
-   Update `doc/CHANGELOG.md`:
+   Update `CHANGELOG.md` and `CHANGELOG.zh.md`:
 
    ```markdown
    #### 0.4.6
@@ -424,7 +431,7 @@ npm run pack
 
 **A:** Check the following:
 1. Ensure all dependencies are installed: `npm install`
-2. Check Node.js version: `node --version` (requires >= 18.17.1)
+2. Check Node.js version: `node --version` (must satisfy the version range in Requirements above)
 3. Check shell script permissions: `chmod +x sh/*.sh`
 
 ### Q: Extension doesn't respond after loading?
@@ -443,7 +450,7 @@ npm run pack
 **A:**
 1. **Background Script**: `chrome://extensions/` → click "service worker" link
 2. **Content Script**: Open developer tools (F12) on the webpage
-3. **Side Panel**: Right-click extension icon → "Inspect popup"
+3. **Side Panel**: Open the side panel, right-click inside its page → "Inspect"
 
 ### Q: What should I do if tests fail?
 
@@ -465,6 +472,7 @@ npm run pack
 1. Ensure version number in `src/manifest.json` is correct
 2. Run: `npm run sync:version`
 3. Check if version number in `package.json` is updated
+4. Check the root version and `packages[""].version` in `package-lock.json`; the sync script does not update the lockfile
 
 ---
 
@@ -528,8 +536,7 @@ Future features and improvements planned:
 - Import/Export functionality
 - Support for other TTS and LLM providers
 - Export content to Notion
-- Download audio files
 
 ---
 
-**Last Updated**: 2026-01-20
+**Last Updated**: 2026-11-30

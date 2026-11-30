@@ -408,7 +408,7 @@ describe("Options.js 测试", () => {
           .mockReturnValueOnce(mockContainerName) // container_name
           .mockReturnValueOnce(mockContainer); // container
 
-        storageUtils.getStorageValue.mockResolvedValue("gpt-4o-mini-tts");
+        storageUtils.getStorageValue.mockResolvedValue("gpt-realtime-2.1-mini");
 
         await options.initTTSModel();
 

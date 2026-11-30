@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.5.2] - 2026-11-30
+
+### Changed
+- Migrated OpenAI speech generation to `gpt-realtime-2.1-mini`.
+- Added support for cancelling requests during speech generation.
+- Automatically migrated legacy OpenAI speech settings, replacing unsupported voices with `marin`; custom provider settings remain unchanged.
+
 ## [0.5.0] - 2026-04-19
 
 ### Updated

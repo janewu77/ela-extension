@@ -529,6 +529,82 @@ describe("Playback.js 测试", () => {
     });
   });
 
+  describe("cancellable speech generation", () => {
+    let complete;
+    let cancel;
+    let panel;
+    let block;
+    const click = (button) =>
+      button.addEventListener.mock.calls.find(([name]) => name === "click")[1]();
+    const button = (id) => panel.childNodes.find((node) => node.id === id);
+
+    beforeEach(() => {
+      cancel = jest.fn();
+      global.fetchAudio.mockImplementation((_text, onSuccess) => {
+        complete = onSuccess;
+        return cancel;
+      });
+      block = playback._createMsgDiv("Text to read", 901);
+      panel = block.childNodes.find((node) => node.id === "PlayerPannel_901");
+      panel.querySelector.mockImplementation((selector) =>
+        button(selector.match(/id="([^"]+)"/)[1])
+      );
+      mockElements[901] = block;
+      mockElements.PlayerPannel_901 = panel;
+    });
+    afterEach(() => playback.btnStopClicked(901));
+
+    it("enables Stop while generating and ignores results after cancellation", () => {
+      click(button("playAudio"));
+      expect(button("stopAudio").disabled).toBe(false);
+      click(button("stopAudio"));
+      expect(cancel).toHaveBeenCalledTimes(1);
+      complete(new ArrayBuffer(8));
+      expect(button("playAudio").disabled).toBe(false);
+      expect(button("downloadAudio").disabled).toBe(true);
+    });
+    it("does not let an old completion overwrite a new request", () => {
+      click(button("playAudio"));
+      const oldComplete = complete;
+      click(button("stopAudio"));
+      click(button("playAudio"));
+      oldComplete(new ArrayBuffer(8));
+      expect(button("downloadAudio").disabled).toBe(true);
+      complete(new ArrayBuffer(8));
+      expect(button("downloadAudio").disabled).toBe(false);
+    });
+    it("cancels generation when the text changes", () => {
+      click(button("playAudio"));
+      const content = block.childNodes.find((node) => node.id === "Content_901");
+      const textarea = content.childNodes.find((node) => node.tagName === "TEXTAREA");
+      textarea.addEventListener.mock.calls.find(([event]) => event === "change")[1]({
+        target: { value: "Changed" },
+      });
+      complete(new ArrayBuffer(8));
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(button("downloadAudio").disabled).toBe(true);
+      expect(button("playAudio").disabled).toBe(false);
+    });
+    it("ignores a decoded buffer if Stop was pressed during decoding", () => {
+      let decode;
+      const spy = jest
+        .spyOn(MockAudioContext.prototype, "decodeAudioData")
+        .mockImplementation((_data, callback) => {
+          decode = callback;
+        });
+      try {
+        click(button("playAudio"));
+        complete(new ArrayBuffer(8));
+        click(button("stopAudio"));
+        decode({ duration: 1 });
+        expect(button("downloadAudio").disabled).toBe(true);
+        expect(button("playAudio").disabled).toBe(false);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+  });
+
   describe("btnStopClicked", () => {
     it("应该停止音频播放并清理资源", () => {
       expect(() => playback.btnStopClicked(1)).not.toThrow();
