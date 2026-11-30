@@ -71,6 +71,12 @@ https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world?hl
 - 🎛️ Configure custom buttons
   ![how to setting - 1](./materials/screenshot/0.3/en/setting2.png)
 
+### Language models
+
+The default for new installations and resets is `gpt-6-luna`, for translation, word explanations, and summaries. Settings also offers `gpt-6.2-sol` for complex explanations and rewriting, and `gpt-5.4-mini` for comparison or fallback.
+
+When using the official OpenAI Chat Completions endpoint, removed legacy model choices migrate automatically to `gpt-6-luna`. An existing `gpt-5.4-mini` selection is preserved. Custom service settings and unrecognized model IDs are left unchanged; the current model remains visible in Settings.
+
 ## 🚀 How to Use
 
 1. Open the side panel, turn on the switch at the top right corner.

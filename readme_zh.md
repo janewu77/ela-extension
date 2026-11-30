@@ -71,6 +71,12 @@ https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world?hl
 - 🎛️ 配置自定义按钮
   ![how to setting - 1](./materials/screenshot/0.3/zh/setting2.png)
 
+### 语言模型
+
+新安装和重置设置时默认使用 `gpt-6-luna`，用于翻译、词语解释和总结。设置中还可选择 `gpt-6.2-sol` 用于复杂解释和改写，或选择 `gpt-5.4-mini` 进行比较和回退。
+
+使用官方 OpenAI Chat Completions 端点时，已移出列表的旧型号会自动迁移到 `gpt-6-luna`。已有的 `gpt-5.4-mini` 选择保持不变；自定义服务配置和未识别的模型 ID 不会被修改，当前型号仍会显示在设置中。
+
 ## 🚀 如何使用
 
 1. 打开侧边栏，打开右上角的开关。

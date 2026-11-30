@@ -15,7 +15,7 @@ const mockConstants = {
   default_tts_model: "gpt-realtime-2.1-mini",
   default_tts_voice: "marin",
   default_chat_endpoint: "https://api.openai.com/v1/chat/completions",
-  default_chat_model: "gpt-4.1-mini",
+  default_chat_model: "gpt-6-luna",
   default_action_items: [
     {
       name: "翻译🇺🇸🇨🇳",
@@ -54,15 +54,7 @@ const mockConstants = {
     "marin",
     "cedar",
   ],
-  arrChatModel: [
-    "gpt-4.1-nano",
-    "gpt-4.1-mini",
-    "gpt-4.1",
-    "gpt-5-nano",
-    "gpt-5-mini",
-    "gpt-5.2",
-    "gpt-4o-mini",
-  ],
+  arrChatModel: ["gpt-6-luna", "gpt-6.2-sol", "gpt-5.4-mini"],
 };
 
 /**

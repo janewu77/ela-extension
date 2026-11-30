@@ -55,6 +55,7 @@ async function initializeExtension() {
     });
 
     await storageUtils.migrateTTSConfig();
+    await storageUtils.migrateChatConfig();
 
     // 设置侧边栏行为
     await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });

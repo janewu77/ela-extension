@@ -21,7 +21,7 @@ Character count: 115
 ## Detailed Description
 
 ```
-Struggling to read articles in a foreign language? ELA uses AI (GPT-4o) to help you translate, look up words, and read text aloud — all in a clean side panel. Works with English, German, French, Japanese, Spanish, and any language you're learning. Customize your own AI prompts for a personalized learning experience.
+Struggling to read articles in a foreign language? ELA uses OpenAI speech and language models to help you translate, look up words, and read text aloud — all in a clean side panel. Works with English, German, French, Japanese, Spanish, and any language you're learning. Customize your own AI prompts for a personalized learning experience.
 
 Simply select any text and the side panel instantly captures it, ready for you to listen to, translate, or explore. Whether you're an English learner tackling unfamiliar vocabulary, a German learner reading news articles, a professional working through technical documents, or a researcher navigating academic papers, ELA keeps you in your reading flow without switching tabs or apps.
 
@@ -31,6 +31,7 @@ Simply select any text and the side panel instantly captures it, ready for you t
 - Pre-configured AI buttons: Comes with default buttons for Chinese translation and word lookup, ready to use out of the box.
 - Fully customizable buttons: Replace or extend the default buttons with your own prompt-based actions — tailor ELA to any language, subject, or workflow.
 - Multi-language support: Not limited to English. Use ELA to listen to and study content in any language — German, French, Japanese, and more. Custom buttons can be configured for any language pair or learning task.
+- Language model choices: gpt-6-luna is the default for new installations; gpt-6.2-sol and gpt-5.4-mini are also available in Settings.
 - Flexible voice settings: Choose your preferred OpenAI TTS voice model in Settings.
 
 

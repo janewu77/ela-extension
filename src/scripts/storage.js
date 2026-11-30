@@ -403,9 +403,43 @@ async function migrateTTSConfig() {
   }
 }
 
+// Migrate only known legacy model choices on the official Chat Completions endpoint.
+// Keep retained models, unknown model IDs and custom providers unchanged.
+async function migrateChatConfig() {
+  const config = await chrome.storage.local.get(["chat_endpoint", "chat_model"]);
+  if (
+    config.chat_endpoint &&
+    !/^https:\/\/api\.openai\.com\/v1\/chat\/completions\/?$/.test(config.chat_endpoint)
+  ) {
+    return;
+  }
+  const legacyModels = [
+    "gpt-4.1-nano",
+    "gpt-4.1-mini",
+    "gpt-4.1",
+    "gpt-4o-mini",
+    "gpt-5-nano",
+    "gpt-5-mini",
+    "gpt-5.2",
+    "gpt-5.4-nano",
+    "gpt-5.4",
+  ];
+  const updates = {};
+  if (!config.chat_model || legacyModels.includes(config.chat_model)) {
+    updates.chat_model = default_chat_model;
+    if (!config.chat_endpoint) {
+      updates.chat_endpoint = default_chat_endpoint;
+    }
+  }
+  if (Object.keys(updates).length) {
+    await chrome.storage.local.set(updates);
+  }
+}
+
 // 创建统一的导出对象
 const storageUtils = {
   migrateTTSConfig,
+  migrateChatConfig,
   // 基础操作
   getStorageValue,
   setStorageValue,

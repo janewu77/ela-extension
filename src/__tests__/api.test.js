@@ -228,6 +228,47 @@ describe("API.js 测试", () => {
   // ========================================================================
 
   describe("fetchChat", () => {
+    it.each([
+      ["gpt-6-luna", true],
+      ["gpt-6-luna", false],
+      ["gpt-6.2-sol", true],
+      ["gpt-6.2-sol", false],
+      ["gpt-5.4-mini", true],
+      ["gpt-5.4-mini", false],
+    ])("sends compatible OpenAI parameters for %s (stream=%s)", async (model, stream) => {
+      global.current_chat_model = model;
+      global.current_chat_endpoint = `${global.default_chat_endpoint}/`;
+      const json = { choices: [{ message: { content: "translation" } }] };
+      const response = { ok: true, json: jest.fn().mockResolvedValue(json) };
+      global.fetch.mockResolvedValue(response);
+      const result = await new Promise((resolve, reject) => {
+        api.fetchChat("hello", "translate", resolve, reject, stream);
+      });
+      expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({
+        model,
+        messages: [
+          { role: "system", content: "translate" },
+          { role: "user", content: "hello" },
+        ],
+        stream,
+      });
+      expect(result).toBe(stream ? response : json);
+    });
+
+    it("preserves custom provider sampling parameters", async () => {
+      global.current_chat_endpoint = "https://custom.example/v1/chat/completions";
+      global.fetch.mockResolvedValue({ ok: true });
+      await new Promise((resolve, reject) => {
+        api.fetchChat("hello", "translate", resolve, reject);
+      });
+      expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toMatchObject({
+        temperature: 1,
+        top_p: 1,
+        frequency_penalty: 0,
+        presence_penalty: 0,
+      });
+    });
+
     it("应该成功获取流式响应", async () => {
       const mockResponse = {
         ok: true,
@@ -425,6 +466,34 @@ describe("API.js 测试", () => {
   // ========================================================================
 
   describe("streamResponseRead", () => {
+    it("preserves text when SSE lines and UTF-8 characters cross network chunks", async () => {
+      const text = "你好 🌍";
+      const bytes = new TextEncoder().encode(
+        `data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\r\n\r\ndata: [DONE]\r\n\r\n`
+      );
+      let offset = 0;
+      const reader = {
+        read: jest.fn(async () =>
+          offset < bytes.length
+            ? { done: false, value: bytes.slice(offset, ++offset) }
+            : { done: true }
+        ),
+      };
+      const onContent = jest.fn();
+      const onDone = jest.fn();
+      await new Promise((resolve) => {
+        api.streamResponseRead(reader, onContent, () => {
+          onDone();
+          resolve();
+        });
+      });
+      expect(onContent).toHaveBeenCalledTimes(1);
+      expect(onContent).toHaveBeenCalledWith(text);
+      expect(onDone).toHaveBeenCalledTimes(1);
+      // Stop at the DONE line, without waiting for the server to close the connection.
+      expect(offset).toBeLessThan(bytes.length);
+    });
+
     it("应该读取流式响应数据", async () => {
       const mockContent = ["Hello", " World", "!"];
       let readIndex = 0;

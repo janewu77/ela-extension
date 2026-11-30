@@ -160,21 +160,29 @@ function fetchChat(msg, prompt, onSuccess, onError, stream = true) {
     headers.set("authorization", `Bearer ${authToken}`);
   }
 
-  fetch(current_chat_endpoint, {
-    method: "POST",
-    headers: headers,
-    body: JSON.stringify({
-      model: current_chat_model,
-      messages: [
-        { role: "system", content: prompt },
-        { role: "user", content: msg },
-      ],
-      stream: stream,
+  const body = {
+    model: current_chat_model,
+    messages: [
+      { role: "system", content: prompt },
+      { role: "user", content: msg },
+    ],
+    stream: stream,
+  };
+  // Use model defaults on OpenAI: reasoning models do not all accept sampling penalties.
+  // Preserve the existing request parameters for custom Chat Completions providers.
+  if (!/^https:\/\/api\.openai\.com\/v1\/chat\/completions\/?$/.test(current_chat_endpoint)) {
+    Object.assign(body, {
       temperature: 1,
       top_p: 1,
       frequency_penalty: 0,
       presence_penalty: 0,
-    }),
+    });
+  }
+
+  fetch(current_chat_endpoint, {
+    method: "POST",
+    headers: headers,
+    body: JSON.stringify(body),
   })
     .then((response) => {
       if (!response.ok) {
@@ -229,6 +237,7 @@ function streamResponseRead(reader, afterGetContent, onDone) {
   }
 
   const decoder = new TextDecoder("utf-8");
+  let pendingLine = "";
 
   function readChunk() {
     reader
@@ -245,10 +254,13 @@ function streamResponseRead(reader, afterGetContent, onDone) {
         }
 
         try {
-          const data = decoder.decode(value, { stream: true });
+          // A network chunk can end anywhere, including in the middle of an SSE JSON line.
+          const data = pendingLine + decoder.decode(value, { stream: true });
           const dataArray = data.split("\n");
+          pendingLine = dataArray.pop();
 
-          for (const element of dataArray) {
+          for (const line of dataArray) {
+            const element = line.replace(/\r$/, "");
             // 检查结束标记
             if (element === "data: [DONE]") {
               if (debug) {

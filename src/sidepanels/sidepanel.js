@@ -277,6 +277,7 @@ async function initConfig() {
   try {
     const storageUtils = window.storageUtils;
     await storageUtils.migrateTTSConfig();
+    await storageUtils.migrateChatConfig();
     const keys = [
       "tts_endpoint",
       "tts_model",

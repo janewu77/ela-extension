@@ -19,6 +19,7 @@ global.window = {
   ...global.window,
   storageUtils: {
     migrateTTSConfig: jest.fn().mockResolvedValue(),
+    migrateChatConfig: jest.fn().mockResolvedValue(),
     getStorageValues: jest.fn(),
     setStorageValue: jest.fn(),
     createStorageListener: jest.fn(),
@@ -563,6 +564,10 @@ describe("Sidepanel.js 测试", () => {
 
       await sidepanel.initConfig();
 
+      expect(global.window.storageUtils.migrateChatConfig).toHaveBeenCalled();
+      expect(global.window.storageUtils.migrateChatConfig.mock.invocationCallOrder[0]).toBeLessThan(
+        global.window.storageUtils.getStorageValues.mock.invocationCallOrder[0]
+      );
       expect(global.window.storageUtils.getStorageValues).toHaveBeenCalledWith([
         "tts_endpoint",
         "tts_model",

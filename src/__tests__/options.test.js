@@ -483,6 +483,35 @@ describe("Options.js 测试", () => {
     });
 
     describe("initChatModel", () => {
+      it.each([
+        [null, "gpt-6-luna"],
+        ["gpt-6.2-sol", "gpt-6.2-sol"],
+        ["gpt-5.4-mini", "gpt-5.4-mini"],
+        ["custom-model", "custom-model"],
+      ])("shows the selected model for %s", async (saved, expected) => {
+        const inputs = [];
+        global.document.createElement.mockImplementation((tag) => {
+          const element = { appendChild: jest.fn(), addEventListener: jest.fn() };
+          if (tag === "input") {
+            inputs.push(element);
+          }
+          return element;
+        });
+        global.document.getElementById
+          .mockReturnValueOnce({ innerHTML: "" })
+          .mockReturnValueOnce({ appendChild: jest.fn() });
+        storageUtils.getStorageValue.mockResolvedValue(saved);
+        await options.initChatModel();
+        expect(inputs.filter((input) => input.checked).map((input) => input.value)).toEqual([
+          expected,
+        ]);
+        expect(inputs.map((input) => input.value)).toEqual(
+          saved === "custom-model"
+            ? [...mockConstants.arrChatModel, saved]
+            : mockConstants.arrChatModel
+        );
+      });
+
       it("应该创建单选按钮并设置当前值", async () => {
         const mockContainer = {
           innerHTML: "",
@@ -496,7 +525,7 @@ describe("Options.js 测试", () => {
           .mockReturnValueOnce(mockContainerName) // container_name
           .mockReturnValueOnce(mockContainer); // container
 
-        storageUtils.getStorageValue.mockResolvedValue("gpt-4.1-mini");
+        storageUtils.getStorageValue.mockResolvedValue("gpt-6-luna");
 
         await options.initChatModel();
 
@@ -909,8 +938,13 @@ describe("Options.js 测试", () => {
           })),
         }));
 
+        const migration = jest.spyOn(storageUtils, "migrateChatConfig");
         await options.initializeOptions();
 
+        expect(migration).toHaveBeenCalled();
+        expect(migration.mock.invocationCallOrder[0]).toBeLessThan(
+          storageUtils.getStorageValue.mock.invocationCallOrder[0]
+        );
         expect(global.document.getElementById).toHaveBeenCalledWith("optionsForm");
         // 验证至少调用了一些初始化函数
         expect(global.document.getElementById.mock.calls.length).toBeGreaterThan(0);

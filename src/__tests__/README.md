@@ -185,6 +185,22 @@ Storage.js 测试
     └── createStorageListener (8个测试用例)
 ```
 
+### 语言模型配置与迁移测试
+
+`chat-config.test.js` 覆盖生产配置与测试常量的一致性、新安装默认值、扩展升级迁移、缺失配置、重复迁移、存储失败，以及保留型号和自定义服务配置。
+
+配套回归覆盖：
+
+- `api.test.js`：`gpt-6-luna`、`gpt-6.2-sol` 和 `gpt-5.4-mini` 的流式／非流式请求参数，以及自定义服务的原有参数；覆盖跨网络块的 SSE 数据行、UTF-8 字符和 CRLF 结束标记。
+- `options.test.js`：新默认值、已有选择和自定义型号的显示，以及迁移先于配置读取。
+- `sidepanel.test.js`：侧边栏读取配置前执行迁移。
+
+```bash
+npm test -- --runInBand chat-config.test.js api.test.js options.test.js sidepanel.test.js
+```
+
+这些测试使用模拟存储和网络，不验证真实 API 可用性、翻译质量或响应延迟。`api.test.js` 中的两项真实 API 集成测试仍默认跳过。
+
 ### Options.js 测试
 
 测试文件位于 `src/__tests__/options.test.js`，结构如下：

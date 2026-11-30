@@ -330,12 +330,15 @@ fetchAudio(msg, onSuccess, onError)
 // Chat API
 fetchChat(msg, prompt, onSuccess, onError, stream)
   - POST 请求到 Chat endpoint
+  - 官方 OpenAI 请求只发送 model、messages、stream，其他参数采用模型默认值
+  - 自定义服务保留 temperature/top_p = 1、frequency/presence_penalty = 0
   - 支持流式和非流式响应
   - 错误处理
 
 // 流式响应处理
 streamResponseRead(reader, afterGetContent, onDone)
   - 读取流数据
+  - 缓存跨网络数据块的未完成 SSE 行，兼容 CRLF 行尾
   - 解析 JSON
   - 实时更新内容
 ```
@@ -368,6 +371,11 @@ migrateTTSConfig()
   - 将匹配的旧 OpenAI Speech 端点和模型迁移到默认 Realtime 配置
   - 将不支持的声音替换为 marin
   - 保留自定义服务配置
+
+migrateChatConfig()
+  - 在官方 Chat Completions 端点下，将已移出列表的旧型号迁移到 gpt-6-luna
+  - 保留 gpt-5.4-mini、新型号、未知模型 ID 及自定义服务配置
+  - 补齐缺失的模型配置；重复迁移不会再次写入
 
 // 监听器
 createStorageListener(keys, callback)
@@ -436,12 +444,12 @@ const default_tts_endpoint = "wss://api.openai.com/v1/realtime"
 const default_tts_model = "gpt-realtime-2.1-mini"
 const default_tts_voice = "marin"
 const default_chat_endpoint = "https://api.openai.com/v1/chat/completions"
-const default_chat_model = "gpt-5.4-mini"
+const default_chat_model = "gpt-6-luna"
 
 // 选项列表
 const arrTTSModel = [...]
 const arrTTSVoice = [...]
-const arrChatModel = [...]
+const arrChatModel = ["gpt-6-luna", "gpt-6.2-sol", "gpt-5.4-mini"]
 const default_action_items = [...]
 ```
 

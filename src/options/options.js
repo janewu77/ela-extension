@@ -192,10 +192,14 @@ async function initChatModel() {
     const containerName = document.getElementById("chat_model_container_name");
     containerName.innerHTML = chrome.i18n.getMessage("chat_model_container_name");
 
-    const currentModel = await window.storageUtils.getStorageValue("chat_model");
+    const currentModel =
+      (await window.storageUtils.getStorageValue("chat_model")) || default_chat_model;
     const container = document.getElementById("chat_model_container");
 
-    arrChatModel.forEach((model) => {
+    const models = arrChatModel.includes(currentModel)
+      ? arrChatModel
+      : [...arrChatModel, currentModel];
+    models.forEach((model) => {
       container.appendChild(createRadioOption("chat_model", model, currentModel));
     });
   } catch (error) {
@@ -478,6 +482,7 @@ async function initializeOptions() {
     }
 
     await window.storageUtils.migrateTTSConfig();
+    await window.storageUtils.migrateChatConfig();
 
     // 初始化 TTS 配置
     await initTTSEndpoint(form);

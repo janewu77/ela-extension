@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.5.2] - 2026-11-30
 
 ### Changed
+- Fixed streamed chat text loss when an SSE line spans network chunks, including UTF-8 characters and CRLF end markers.
+- Updated the default chat model to `gpt-6-luna`, added `gpt-6.2-sol`, and retained `gpt-5.4-mini`.
+- Migrated removed legacy chat model choices on the official OpenAI endpoint; retained models and custom providers keep their settings.
+- Removed explicit sampling parameters from official OpenAI chat requests for reasoning-model compatibility and synchronized model tests.
 - Migrated OpenAI speech generation to `gpt-realtime-2.1-mini`.
 - Added support for cancelling requests during speech generation.
 - Automatically migrated legacy OpenAI speech settings, replacing unsupported voices with `marin`; custom provider settings remain unchanged.
